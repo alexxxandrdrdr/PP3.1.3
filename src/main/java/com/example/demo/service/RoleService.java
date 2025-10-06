@@ -5,6 +5,7 @@ import org.springframework.security.core.GrantedAuthority;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Set;
 
 public interface RoleService {
 
@@ -13,4 +14,6 @@ public interface RoleService {
     Role findById(Long id);
 
     String rolesToString(Collection<? extends GrantedAuthority> authorities);
+
+    Set<Role> roleIdsToRole(List<Long> roleIds);
 }

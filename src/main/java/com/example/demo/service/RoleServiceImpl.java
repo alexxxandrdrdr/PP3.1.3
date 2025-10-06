@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service
@@ -32,5 +33,10 @@ public class RoleServiceImpl implements RoleService {
                 .map(a -> a.getAuthority().replace("ROLE_", ""))
                 .sorted()
                 .collect(Collectors.joining(", "));
+    }
+
+    @Override
+    public Set<Role> roleIdsToRole(List<Long> roleIds) {
+        return roleIds.stream().map(id -> roleRepository.findById(id).orElse(null)).collect(Collectors.toSet());
     }
 }

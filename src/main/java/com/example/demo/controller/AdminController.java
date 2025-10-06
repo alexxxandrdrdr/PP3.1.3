@@ -1,20 +1,18 @@
 package com.example.demo.controller;
 
-import com.example.demo.model.Role;
 import com.example.demo.model.User;
 import com.example.demo.model.UserEditDto;
 import com.example.demo.service.RoleService;
 import com.example.demo.service.UserService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.http.ResponseEntity;
+import org.springframework.http.MediaType;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.*;
-import java.util.stream.Collectors;
 
 
 @Controller
@@ -24,93 +22,71 @@ public class AdminController {
     private final RoleService roleService;
     private final Logger logger = LoggerFactory.getLogger(AdminController.class);
 
+
     public AdminController(UserService userService, RoleService roleService) {
         this.userService = userService;
         this.roleService = roleService;
     }
 
-    private record UserResponse(Long id, String firstname, String lastname, Byte age, String email,
-                                List<Long> roleIds) {
-        static UserResponse fromUser(User user) {
-            return new UserResponse(
-                    user.getId(),
-                    user.getFirstname(),
-                    user.getLastname(),
-                    user.getAge(),
-                    user.getEmail(),
-                    user.getRoles().stream().map(Role::getId).toList()
-            );
-        }
-    }
-
     @GetMapping
     public String showAdminPanel() {
-        return "admin/panel";
+        return "admin/pages/panel";
     }
 
-    @PostMapping("/addUser")
-    @ResponseBody
-    public ResponseEntity<String> createUser(@RequestBody UserEditDto userDto) {
-        logger.info("Received create user request: {}", userDto);
-        try {
-            userService.saveUserFromDto(userDto);
-            logger.info("User created successfully: {}", userDto.getEmail());
-            return ResponseEntity.ok("User created successfully");
-        } catch (Exception e) {
-            logger.error("Failed to create user: {}", e.getMessage(), e);
-            return ResponseEntity.status(400).body("Failed to create user: " + e.getMessage());
+    @PostMapping(value = "/api/addUser", produces = MediaType.APPLICATION_JSON_VALUE)
+    public String createUser(@RequestParam String firstname, @RequestParam String lastname, @RequestParam String email, @RequestParam byte age, @RequestParam String password, @RequestParam List<Long> roles, Model model) {
+        logger.info("Received create user request: {}", email);
+        if (userService.saveUser(firstname, lastname, email, age, password, roles)) {
+            model.addAttribute("status", "success");
+        } else {
+            model.addAttribute("status", "failed");
         }
+        return "jsonView";
+
     }
 
-    @GetMapping({"/edit-user/{id}", "/user-info/{id}"})
-    @ResponseBody
-    public ResponseEntity<?> getUserData(@PathVariable Long id) {
-        try {
-            User user = userService.findById(id);
-            return ResponseEntity.ok(UserResponse.fromUser(user));
-        } catch (Exception e) {
-            return ResponseEntity.status(404).body(Map.of("error", "User not found"));
+    @GetMapping(value = {"/api/user-info/{id}"}, produces = MediaType.APPLICATION_JSON_VALUE)
+    public String getUserData(@PathVariable Long id, Model model) {
+        model.addAttribute("user", new UserEditDto(userService.findById(id)));
+        return "jsonView";
+    }
+
+
+    @PatchMapping(value = "/api/edit-user/{id}", produces = MediaType.APPLICATION_JSON_VALUE)
+    public String updateUser(@PathVariable Long id, @RequestParam String firstname, @RequestParam String lastname, @RequestParam byte age, @RequestParam String email, @RequestParam String password, @RequestParam List<Long> roles, Model model) {
+        logger.info("Received update user request: {}", email);
+        if (userService.updateUser(id, firstname, lastname, age, email, password, roles)) {
+            model.addAttribute("status", "success");
+        } else {
+            model.addAttribute("status", "failed");
         }
+        return "jsonView";
     }
 
 
-    @PatchMapping("/edit-user/{id}")
-    @ResponseBody
-    public Map<String, String> updateUser(@PathVariable Long id, @RequestBody UserEditDto userEditDto) {
-        try {
-            userService.updateUser(userEditDto, id);
-        } catch (Exception e) {
-            return Map.of("status", "failed");
-        }
-        return Map.of("status", "success");
+    @GetMapping(value = "/api/roles", produces = MediaType.APPLICATION_JSON_VALUE)
+    public String getAllRoles(Model model) {
+        model.addAttribute("data", roleService.findAll());
+        return "jsonView";
+    }
+
+    @GetMapping(value = "/api/users", produces = MediaType.APPLICATION_JSON_VALUE)
+    public String getAllUsers(Model model) {
+        model.addAttribute("data", userService.findAll());
+        return "jsonView";
+    }
+
+    @GetMapping(value = "/api/current-user", produces = MediaType.APPLICATION_JSON_VALUE)
+    public String getCurrentUser(@AuthenticationPrincipal User user, Model model) {
+        model.addAttribute(userService.findById(user.getId()));
+        return "jsonView";
     }
 
 
-    @GetMapping("/roles")
-    @ResponseBody
-    public List<Role> getAllRoles() {
-        return roleService.findAll();
-    }
-
-    @GetMapping("/users")
-    @ResponseBody
-    public List<UserResponse> getAllUsers() {
-        return userService.findAll().stream()
-                .map(UserResponse::fromUser)
-                .collect(Collectors.toList());
-    }
-
-    @GetMapping("/api/current-user")
-    @ResponseBody
-    public ResponseEntity<UserResponse> getCurrentUser(@AuthenticationPrincipal User user) {
-        return ResponseEntity.ok(UserResponse.fromUser(user));
-    }
-
-
-    @DeleteMapping("/delete-user/{id}")
-    @ResponseBody
-    public ResponseEntity<String> deleteUser(@PathVariable("id") Long id) {
+    @DeleteMapping("/api/delete-user/{id}")
+    public String deleteUser(@PathVariable("id") Long id, Model model) {
         userService.deleteUser(id);
-        return ResponseEntity.ok("User deleted successfully");
+        model.addAttribute("status", "success");
+        return "jsonView";
     }
 }

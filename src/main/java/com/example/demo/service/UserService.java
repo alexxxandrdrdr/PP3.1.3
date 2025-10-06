@@ -1,7 +1,6 @@
 package com.example.demo.service;
 
 import com.example.demo.model.User;
-import com.example.demo.model.UserEditDto;
 import jakarta.persistence.EntityNotFoundException;
 
 import java.util.List;
@@ -10,13 +9,11 @@ import java.util.List;
 public interface UserService {
     List<User> findAll();
 
-    void saveUser(User user);
+    boolean saveUser(String firstname, String lastname, String email, byte age, String password, List<Long> roles);
 
     User findById(Long id) throws EntityNotFoundException;
 
-    void updateUser(UserEditDto userEditDto, Long id);
+    boolean updateUser(Long id, String firstname, String lastname, byte age, String email, String password, List<Long> roles);
 
     void deleteUser(Long id);
-
-    void saveUserFromDto(UserEditDto userEditDto);
 }
