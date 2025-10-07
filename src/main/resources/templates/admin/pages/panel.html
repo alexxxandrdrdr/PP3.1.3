@@ -299,15 +299,9 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/bcryptjs@2.4.3/dist/bcrypt.min.js"></script>
 <script>
 
-    // шифрование пароля
-    async function hashPassword(password) {
-        const saltRounds = 10;
-        const salt = bcrypt.genSaltSync(saltRounds);
-        return bcrypt.hashSync(password, salt);
-    }
+
 
     // универсальная функция проверки email
     function validateEmail(email) {
@@ -328,7 +322,6 @@
     }
 
     document.addEventListener("DOMContentLoaded", function () {
-
         let rolesCache = null;
         let currentUser = null;
 
@@ -443,9 +436,7 @@
             [adminContent, userContent].forEach(content => content.classList.remove('show', 'active'));
 
             // Проверка ролей
-            //const hasAdminRole = currentUser.roles.some(id => rolesCache.some(r => r.id === id && r.name === 'ROLE_ADMIN'));
-            //const hasUserRole = currentUser.roles.some(id => rolesCache.some(r => r.id === id && r.name === 'ROLE_USER'));
-// Проверка наличия ролей напрямую по имени
+            // Проверка наличия ролей напрямую по имени
             const hasAdminRole = currentUser.roles.some(role => role.name === 'ROLE_ADMIN');
             const hasUserRole = currentUser.roles.some(role => role.name === 'ROLE_USER');
             // Активация вкладки по приоритету: ROLE_ADMIN > ROLE_USER
@@ -619,7 +610,7 @@
             userData.append("lastname", formData.get('lastname'));
             userData.append("age", parseInt(formData.get('age')) || null);
             userData.append("email", formData.get('email'));
-            userData.append("password", hashPassword(formData.get('password')) || null)
+            userData.append("password", formData.get('password') || null)
             formData.getAll('roles').forEach(role => userData.append('roles', role));
 
             try {
@@ -652,7 +643,7 @@
             userData.append("lastname", formData.get('lastname'));
             userData.append("age", parseInt(formData.get('age')) || null);
             userData.append("email", formData.get('email'));
-            userData.append("password", hashPassword(formData.get('password')) || null)
+            userData.append("password", formData.get('password') || null)
             formData.getAll('roles').forEach(role => userData.append('roles', role));
             try {
                 if (checkEmailInput('new-email') === true) {
